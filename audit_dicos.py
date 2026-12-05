@@ -133,6 +133,21 @@ def main(path):
             n += 1
     print(f"   -> {n} CAT à corriger (les puces gardent leur \\n, seul le \\n initial est en trop)")
 
+    print()
+    print("== 6) Clé \"Ok séance thérapeutique\" dans DicoSignes :")
+    manquants, invalides = [], []
+    for s, sv in signes.items():
+        if "Ok séance thérapeutique" not in sv:
+            manquants.append(s)
+        elif sv["Ok séance thérapeutique"] not in (0, 1):
+            invalides.append(s)
+    for s in manquants:
+        print(f"    manquante : {s!r}")
+    for s in invalides:
+        print(f"    valeur invalide ({signes[s]['Ok séance thérapeutique']!r}) : {s!r}")
+    print(f"   -> {len(manquants)} manquante(s), {len(invalides)} invalide(s), "
+          f"{sum(1 for sv in signes.values() if sv.get('Ok séance thérapeutique') == 1)} signe(s) à 1")
+
 
 if __name__ == "__main__":
     main(sys.argv[1] if len(sys.argv) > 1 else "Export_Dicos_JSON.json")
