@@ -61,6 +61,11 @@ FOLLOW_UP_DISEASE = "pas d'évolutivité de la pathologie"
 FOLLOW_UP_SIGNS = {
     "absence de nouveau signe", "bilan biologique stable", "imagerie stable", "poids stable",
 }
+STRUCTURAL_SIGNS = {
+    "accouchement", "accouchement eutocique", "accouchement par césarienne",
+    "accouchement prématuré", "accouchement voie basse", "crise stéréotypée avec :",
+    "gestité/Parité", "saut de prise (médicamenteuse)",
+}
 
 SIGN_FIELDS = {
     "Caractéristiques spécifiques", "Catégorie", "Définition", "Ok signe principal",
@@ -354,6 +359,12 @@ def extended_audit(data, path):
         url = entry["Document de référence"]
         if not isinstance(url, str) or not url.startswith("https://") or len(url) <= len("https://"):
             add_error(section, f"maladie {name!r} : URL invalide {url!r}")
+            continue
+        host = url.split("/")[2].lower()
+        if any(search_engine in host for search_engine in ("qwant.", "google.", "bing.")):
+            add_error(section, f"maladie {name!r} : un moteur de recherche n'est pas un document de référence")
+        if "wikipedia.org" in host:
+            add_warning(section, f"maladie {name!r} : source Wikipedia à remplacer par une référence médicale validée")
     report("11) Documents de référence HTTPS", section, error_start, warning_start)
 
     section = 12
@@ -385,15 +396,20 @@ def extended_audit(data, path):
     report("13) Doublons normalisés et JSON minifié", section, error_start, warning_start)
 
     section = 14
-    error_start, warning_start = len(errors), len(warnings)
     unused = [name for name, entry in signes.items()
-              if name not in used_signs and entry.get("Catégorie") in (1, 2, 3, 4, 5)
+              if name not in used_signs and name not in maladies and name not in STRUCTURAL_SIGNS
+              and entry.get("Catégorie") in (1, 2, 3, 4, 5)
               and entry.get("Ok signe principal") == 1]
+    dual_unused = [name for name, entry in signes.items()
+                   if name not in used_signs and name in maladies
+                   and entry.get("Catégorie") in (1, 2, 3, 4, 5)
+                   and entry.get("Ok signe principal") == 1]
     if unused:
         add_warning(section, f"{len(unused)} signes de catégories 1–5 ne sont utilisés par aucune maladie ; relire leur couverture")
     print()
     print("== 14) Couverture des signes par les maladies")
-    print(f"   -> {len(unused)} signe(s) non utilisé(s), à relire manuellement (hors catégorie 6 et signes non évocateurs)")
+    print(f"   -> {len(unused)} signe(s) à relire (hors maladies homonymes, méta-champs, catégorie 6 et signes non évocateurs)")
+    print(f"   -> {len(dual_unused)} signe(s) avec maladie homonyme sans auto-référence, optionnel")
     for name in unused[:15]:
         print(f"    {name!r}")
     if len(unused) > 15:
