@@ -76,6 +76,7 @@ DISEASE_FIELDS = {
     "Nb", "Nb femme", "Synonymes",
 }
 DESCRIPTOR_FIELDS = {"% de présence", "Intensité", "Caractéristiques spécifiques", "Durée"}
+NO_SYNONYM = "0"
 
 
 def norm(s):
@@ -234,6 +235,8 @@ def extended_audit(data, path):
         for field in ("Caractéristiques spécifiques", "Définition", "Synonymes"):
             if field in entry and not isinstance(entry[field], str):
                 add_error(section, f"signe {name!r} : {field} doit être une chaîne")
+        if isinstance(entry.get("Synonymes"), str) and not entry["Synonymes"].strip():
+            add_error(section, f"signe {name!r} : Synonymes vide ; utiliser {NO_SYNONYM!r} pour absence de synonyme")
         category = entry.get("Catégorie")
         if type(category) is not int or not 1 <= category <= 6:
             add_error(section, f"signe {name!r} : Catégorie invalide {category!r}")
@@ -271,6 +274,8 @@ def extended_audit(data, path):
         for field in ("Caractéristiques spécifiques", "Contexte", "Définition", "Synonymes"):
             if field in entry and not isinstance(entry[field], str):
                 add_error(section, f"maladie {name!r} : {field} doit être une chaîne")
+        if isinstance(entry.get("Synonymes"), str) and not entry["Synonymes"].strip():
+            add_error(section, f"maladie {name!r} : Synonymes vide ; utiliser {NO_SYNONYM!r} pour absence de synonyme")
         sex = entry.get("H-F")
         if type(sex) is not int or sex not in (0, 1, 2):
             add_error(section, f"maladie {name!r} : H-F invalide {sex!r}")
